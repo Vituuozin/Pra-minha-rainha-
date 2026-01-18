@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Coração Nerd Minecraft</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'Press Start 2P', cursive;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+}
+
+body {
+  min-height: 100vh;
+  min-width: 100vw;
+  background: radial-gradient(circle, #2b0033, #000);
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: white;
+}
+
+/* CONTAINER */
+.container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2vh;
+  width: 100vw;
+  height: 100vh;
+}
+
+/* CORAÇÃO */
+.heart {
+  position: relative;
+  width: min(18vw, 80px);
+  height: min(18vw, 80px);
+  background: purple;
+  transform: rotate(-45deg);
+  animation: pulse 1.5s infinite;
+  cursor: pointer;
+  box-shadow: 0 0 20px currentColor;
+}
+
+.heart::before,
+.heart::after {
+  content: '';
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  background: inherit;
+}
+
+.heart::before { top: -50%; left: 0; }
+.heart::after { left: 50%; top: 0; }
+
+@keyframes pulse {
+  0% { transform: rotate(-45deg) scale(1); }
+  50% { transform: rotate(-45deg) scale(1.15); }
+  100% { transform: rotate(-45deg) scale(1); }
+}
+
+/* BOTÃO */
+button {
+  padding: 1.2em 1.8em;
+  font-size: clamp(10px, 2.5vw, 14px);
+  background: #444;
+  color: #fff;
+  border: 3px solid #777;
+  cursor: pointer;
+  box-shadow: 4px 4px #000;
+}
+
+/* POESIAS */
+.poem {
+  position: absolute;
+  max-width: 80vw;
+  text-align: center;
+  font-size: clamp(8px, 2.5vw, 12px);
+  opacity: 0;
+  pointer-events: none;
+  animation: poemIn 2s forwards;
+}
+
+@keyframes poemIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.fadeOut { animation: fadeOut 2s forwards; }
+@keyframes fadeOut { to { opacity: 0; } }
+
+/* PORTAL DO END */
+.end-portal {
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(circle at center, #b066ff 0%, #3a004d 40%, #000 75%),
+    repeating-radial-gradient(circle, rgba(180,100,255,0.15) 0 2px, transparent 2px 6px);
+  animation: portalExpand 4s ease-in forwards;
+  z-index: 10;
+}
+
+@keyframes portalExpand {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: scale(1.2); }
+}
+
+.portal-particle {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: #d9a6ff;
+  animation: float 5s linear infinite;
+  opacity: 0.7;
+}
+
+@keyframes float {
+  from { transform: translateY(100vh); opacity: 0; }
+  to { transform: translateY(-10vh); opacity: 1; }
+}
+
+/* XP */
+.xp {
+  position: fixed;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 999;
+  box-shadow: 0 0 12px currentColor;
+}
+
+/* TEXTO FINAL */
+.final-text {
+  position: fixed;
+  inset: 0;
+  background: black;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 5vw;
+  font-size: clamp(10px, 3vw, 14px);
+  line-height: 1.8;
+  opacity: 0;
+  animation: textIn 3s forwards;
+  z-index: 20;
+}
+
+@keyframes textIn {
+  from { opacity: 0; transform: scale(0.9); }
+  to { opacity: 1; transform: scale(1); }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+  <div class="heart" id="heart"></div>
+  <button id="colorBtn">Mudar Cor</button>
+</div>
+
+<!-- 🎵 MÚSICA -->
+<audio id="bgMusic" loop>
+  <source src="minecraft_music.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+const heart = document.getElementById('heart');
+const colorBtn = document.getElementById('colorBtn');
+const bgMusic = document.getElementById('bgMusic');
+
+const colors = ['purple', 'red', 'pink', 'blue', 'green', 'gold'];
+let colorIndex = 0;
+let currentXPColor = '#7CFF00';
+let musicStarted = false;
+
+const poems = [
+  "Entre blocos e pixels, escolhi você.",
+  "Meu spawn point é onde você está.",
+  "Você é meu diamante na caverna.",
+  "Nem no End eu iria sem você.",
+  "Com você, até o Nether vira lar."
+];
+
+let heartCenter = { x: innerWidth/2, y: innerHeight/2 };
+function updateHeartCenter() {
+  const r = heart.getBoundingClientRect();
+  heartCenter = { x: r.left + r.width/2, y: r.top + r.height/2 };
+}
+window.addEventListener('resize', updateHeartCenter);
+updateHeartCenter();
+
+/* FADE-IN DA MÚSICA */
+function startMusic() {
+  if (musicStarted) return;
+  musicStarted = true;
+  bgMusic.volume = 0;
+  bgMusic.play().catch(()=>{});
+  let v = 0;
+  const fade = setInterval(() => {
+    v += 0.03;
+    bgMusic.volume = Math.min(v, 0.5);
+    if (v >= 0.5) clearInterval(fade);
+  }, 200);
+}
+
+/* XP */
+function spawnXP(x, y, attract = true) {
+  const xp = document.createElement('div');
+  xp.className = 'xp';
+  xp.style.left = x + 'px';
+  xp.style.top = y + 'px';
+  xp.style.background = currentXPColor;
+  xp.style.color = currentXPColor;
+  document.body.appendChild(xp);
+
+  const tx = attract ? heartCenter.x : x + (Math.random()-0.5)*60;
+  const ty = attract ? heartCenter.y : y - 60;
+
+  xp.animate([
+    { transform:'translate(0,0)', opacity:1 },
+    { transform:`translate(${tx-x}px,${ty-y}px) scale(0.2)`, opacity:0 }
+  ], { duration:1000, easing:'ease-out' });
+
+  setTimeout(()=>xp.remove(),1200);
+}
+
+document.addEventListener('mousemove', e => spawnXP(e.clientX, e.clientY));
+document.addEventListener('touchmove', e => {
+  for (const t of e.touches) spawnXP(t.clientX, t.clientY);
+});
+
+colorBtn.onclick = () => {
+  colorIndex = (colorIndex + 1) % colors.length;
+  heart.style.background = colors[colorIndex];
+  currentXPColor = colors[colorIndex];
+};
+
+heart.onclick = () => {
+  startMusic();
+
+  for (let i = 0; i < 80; i++)
+    spawnXP(heartCenter.x, heartCenter.y, false);
+
+  poems.forEach(text => {
+    const p = document.createElement('div');
+    p.className = 'poem';
+    p.innerText = text;
+    p.style.left = Math.random()*80 + 'vw';
+    p.style.top = Math.random()*80 + 'vh';
+    document.body.appendChild(p);
+    setTimeout(()=>p.classList.add('fadeOut'),3000);
+    setTimeout(()=>p.remove(),5000);
+  });
+
+  setTimeout(() => {
+    const portal = document.createElement('div');
+    portal.className = 'end-portal';
+    document.body.appendChild(portal);
+
+    for (let i = 0; i < 60; i++) {
+      const part = document.createElement('div');
+      part.className = 'portal-particle';
+      part.style.left = Math.random()*100+'%';
+      part.style.animationDelay = Math.random()*5+'s';
+      portal.appendChild(part);
+    }
+  }, 5500);
+
+  setTimeout(() => {
+    const final = document.createElement('div');
+    final.className = 'final-text';
+    final.innerHTML = `
+      Você é a Craft Table e eu a Fornalha,<br><br>
+      você pode não entender.<br><br>
+      Mas isso é coisa de Nerd de Minecraft 💞
+    `;
+    document.body.appendChild(final);
+  }, 9000);
+};
+</script>
+
+</body>
+</html>
